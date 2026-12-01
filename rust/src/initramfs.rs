@@ -196,7 +196,11 @@ pub(crate) fn run_dracut(root_fs: &Dir, kernel_dir: &str) -> Result<()> {
         .then_some(cliwrap_dracut)
         .unwrap_or_else(|| Utf8Path::new("dracut").to_owned());
     // If changing this, also look at changing rpmostree-kernel.cxx
+    // See the matching comment in rpmostree-kernel.cxx; without this, copying
+    // files with `security.selinux` xattrs fails in user namespaces.
+    // https://github.com/coreos/rpm-ostree/issues/5483
     Command::new(dracut_path)
+        .env("DRACUT_NO_XATTR", "1")
         .args([
             "--no-hostonly",
             "--kver",

@@ -557,10 +557,23 @@ rpmostree_run_dracut (int rootfs_dfd, const char *const *argv, const char *kver,
    * try to create the other ones (/dev/null, /dev/kmsg, and /dev/console) since it'll fail anyway
    * (and print ugly messages) since we don't give it `CAP_MKNOD`. */
   bwrap->setenv ("DRACUT_NO_MKNOD", "1");
-  /* We pass through DRACUT_NO_XATTR. */
-  const char *noxattr = g_getenv ("DRACUT_NO_XATTR");
-  if (noxattr)
-    bwrap->setenv ("DRACUT_NO_XATTR", noxattr);
+  /* Always disable xattr preservation for the sandboxed dracut run.  We run
+   * dracut inside a user namespace (bwrap) where we don't have
+   * CAP_MAC_ADMIN, so copying files that carry a `security.selinux` xattr
+   * (e.g. on systems booted with `selinux=0`) fails with EPERM:
+   *
+   *   cp: setting attribute 'security.selinux' for 'security.selinux':
+   *   Operation not permitted
+   *   dracut-install: ERROR: installing '/bin/sh'
+   *
+   * These errors are non-fatal for dracut, which results in a silently
+   * incomplete and unbootable initramfs.  This is a no-op for the final
+   * image anyway, since the cpio archive format used for the initramfs
+   * does not store xattrs.
+   * https://github.com/coreos/rpm-ostree/issues/5483
+   * https://bugzilla.redhat.com/show_bug.cgi?id=2585597
+   */
+  bwrap->setenv ("DRACUT_NO_XATTR", "1");
 
   if (dracut_host_tmpdir)
     bwrap->bind_readwrite (dracut_host_tmpdir->path, "/tmp/dracut");
