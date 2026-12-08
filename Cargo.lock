@@ -191,12 +191,6 @@ checksum = "9d297deb1925b89f2ccc13d7635fa0714f12c87adce1c75356b39ca9b7178567"
 
 [[package]]
 name = "base64"
-version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
-
-[[package]]
-name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
@@ -260,7 +254,7 @@ source = "git+https://github.com/containers/bootc?rev=6d7893f2dbdd289a4a04a5727e
 dependencies = [
  "anstream",
  "anyhow",
- "cap-std-ext 5.1.2",
+ "cap-std-ext",
  "chrono",
  "owo-colors",
  "rustix",
@@ -325,31 +319,13 @@ dependencies = [
 
 [[package]]
 name = "cap-primitives"
-version = "3.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8e0bf07d379916947be6c4a07f43684153d710a2896c31f9e97781362895596c"
-dependencies = [
- "ambient-authority",
- "fs-set-times",
- "io-extras 0.18.4",
- "io-lifetimes 2.0.4",
- "ipnet",
- "maybe-owned",
- "rustix",
- "rustix-linux-procfs",
- "windows-sys 0.59.0",
- "winx",
-]
-
-[[package]]
-name = "cap-primitives"
 version = "4.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8b5f74729fd2f44701d1a8eb47e906cdb3ccd9ec0f02baad85a744b791940b18"
 dependencies = [
  "ambient-authority",
  "fs-set-times",
- "io-extras 0.19.1",
+ "io-extras",
  "io-lifetimes 3.0.2",
  "ipnet",
  "maybe-owned",
@@ -361,39 +337,14 @@ dependencies = [
 
 [[package]]
 name = "cap-std"
-version = "3.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a59e59fa26472d29680ece6a9f8ee8b0551a719a33df2f5240bde065ecbddfd7"
-dependencies = [
- "camino",
- "cap-primitives 3.4.6",
- "io-extras 0.18.4",
- "io-lifetimes 2.0.4",
- "rustix",
-]
-
-[[package]]
-name = "cap-std"
 version = "4.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1ec78e242cfa2cfe276807ac2ecc00315a6c97786977414bcd1c3963b6c91b8"
 dependencies = [
  "camino",
- "cap-primitives 4.0.3",
- "io-extras 0.19.1",
+ "cap-primitives",
+ "io-extras",
  "io-lifetimes 3.0.2",
- "rustix",
-]
-
-[[package]]
-name = "cap-std-ext"
-version = "4.0.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6fe962d42e07c22aec2618191c3683412735b7e6dcd7bab2eec811ab4697c58e"
-dependencies = [
- "cap-primitives 3.4.6",
- "cap-tempfile 3.4.6",
- "libc",
  "rustix",
 ]
 
@@ -403,23 +354,10 @@ version = "5.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c6c5ac70c4465b47c3a322330f87c2df31e42ac527497d94dc1f1d1cb8989f9"
 dependencies = [
- "cap-primitives 4.0.3",
- "cap-tempfile 4.0.3",
+ "cap-primitives",
+ "cap-tempfile",
  "libc",
  "rustix",
-]
-
-[[package]]
-name = "cap-tempfile"
-version = "3.4.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9eb8f97b6ccd9f1a2f8841309202c80d3b5e3f77c582946731652c653a8b007"
-dependencies = [
- "cap-std 3.4.6",
- "rand 0.8.8",
- "rustix",
- "rustix-linux-procfs",
- "uuid",
 ]
 
 [[package]]
@@ -429,7 +367,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "038b3f6a5d4b5641b1bb99d638eb7a22013de84f81c528d8930de06d7383fbd5"
 dependencies = [
  "camino",
- "cap-std 4.0.3",
+ "cap-std",
  "rand 0.9.5",
  "rustix",
  "rustix-linux-procfs",
@@ -637,7 +575,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32bf730c9fe70c9d0a3b9f013547520c2d6d0ebb966a538ac73700a576114532"
 dependencies = [
  "anyhow",
- "cap-std-ext 5.1.2",
+ "cap-std-ext",
  "clap",
  "clap_complete",
  "comfy-table",
@@ -696,7 +634,7 @@ dependencies = [
  "async-compression",
  "base64 0.23.1",
  "bytes",
- "cap-std-ext 5.1.2",
+ "cap-std-ext",
  "composefs",
  "composefs-boot",
  "composefs-splitdirfdstream",
@@ -743,8 +681,8 @@ checksum = "999579b801c75fec30b73eb416f40eff07725432ea704b1fb646ad709a1664ba"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
- "cap-std 4.0.3",
- "cap-std-ext 5.1.2",
+ "cap-std",
+ "cap-std-ext",
  "composefs-splitdirfdstream",
  "crc",
  "flate2",
@@ -866,7 +804,7 @@ version = "0.11.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c4002d7772063a418d9cd5fe413b9fdd8af154ed34606251fde4d4c722234b60"
 dependencies = [
- "cap-std-ext 5.1.2",
+ "cap-std-ext",
  "futures-util",
  "hex",
  "itertools",
@@ -1671,7 +1609,7 @@ dependencies = [
  "glib-sys",
  "gobject-sys",
  "libc",
- "system-deps",
+ "system-deps 7.0.8",
  "windows-sys 0.59.0",
 ]
 
@@ -1716,7 +1654,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ab79e1ed126803a8fb827e3de0e2ff95191912b8db65cee467edb56fc4cc215"
 dependencies = [
  "libc",
- "system-deps",
+ "system-deps 7.0.8",
 ]
 
 [[package]]
@@ -1727,7 +1665,7 @@ checksum = "ec9aca94bb73989e3cfdbf8f2e0f1f6da04db4d291c431f444838925c4c63eda"
 dependencies = [
  "glib-sys",
  "libc",
- "system-deps",
+ "system-deps 7.0.8",
 ]
 
 [[package]]
@@ -2230,16 +2168,6 @@ dependencies = [
 
 [[package]]
 name = "io-extras"
-version = "0.18.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2285ddfe3054097ef4b2fe909ef8c3bcd1ea52a8f0d274416caebeef39f04a65"
-dependencies = [
- "io-lifetimes 2.0.4",
- "windows-sys 0.59.0",
-]
-
-[[package]]
-name = "io-extras"
 version = "0.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "174362052ac8354d7e0c8be593872c476f204f83e6c4987d9ba760a3d801de26"
@@ -2408,7 +2336,7 @@ dependencies = [
  "cxx",
  "cxx-build",
  "pkg-config",
- "system-deps",
+ "system-deps 10.0.0",
 ]
 
 [[package]]
@@ -2620,18 +2548,6 @@ dependencies = [
 
 [[package]]
 name = "nix"
-version = "0.30.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74523f3a35e05aba87a1d978330aef40f67b0304ac79c1c00b294c9830543db6"
-dependencies = [
- "bitflags 2.13.2",
- "cfg-if",
- "cfg_aliases",
- "libc",
-]
-
-[[package]]
-name = "nix"
 version = "0.31.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2bc81ce8148d3b4f3274da811f11cdd824ae661ee4ef732cdb229825cf5be7f7"
@@ -2747,7 +2663,7 @@ checksum = "a778b15397a580c0b7343969fd4b2a26abc5de08cdfd713d36f65b94803c9226"
 dependencies = [
  "camino",
  "canon-json",
- "cap-std-ext 5.1.2",
+ "cap-std-ext",
  "chrono",
  "flate2",
  "hex",
@@ -2859,7 +2775,7 @@ dependencies = [
  "bootc-internal-utils",
  "camino",
  "canon-json",
- "cap-std-ext 5.1.2",
+ "cap-std-ext",
  "chrono",
  "clap",
  "comfy-table",
@@ -2902,7 +2818,7 @@ dependencies = [
  "glib-sys",
  "gobject-sys",
  "libc",
- "system-deps",
+ "system-deps 7.0.8",
 ]
 
 [[package]]
@@ -3350,11 +3266,11 @@ dependencies = [
 
 [[package]]
 name = "reqwest"
-version = "0.12.28"
+version = "0.13.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
+checksum = "16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "encoding_rs",
  "futures-channel",
@@ -3375,9 +3291,6 @@ dependencies = [
  "percent-encoding",
  "pin-project-lite",
  "rustls-pki-types",
- "serde",
- "serde_json",
- "serde_urlencoded",
  "sync_wrapper 1.0.3",
  "tokio",
  "tokio-native-tls",
@@ -3422,9 +3335,9 @@ dependencies = [
  "binread",
  "bitflags 2.13.2",
  "camino",
- "cap-primitives 3.4.6",
- "cap-std 3.4.6",
- "cap-std-ext 4.0.7",
+ "cap-primitives",
+ "cap-std",
+ "cap-std-ext",
  "chrono",
  "clap",
  "cxx",
@@ -3440,17 +3353,17 @@ dependencies = [
  "libc",
  "libdnf-sys",
  "maplit",
- "nix 0.30.1",
+ "nix 0.31.4",
  "once_cell",
  "openssl",
  "os-release",
  "ostree-ext",
  "pastey",
  "phf",
- "rand 0.9.5",
+ "rand 0.10.5",
  "rayon",
  "regex",
- "reqwest 0.12.28",
+ "reqwest 0.13.5",
  "rpmostree-client",
  "rusqlite",
  "rust-ini",
@@ -3461,7 +3374,7 @@ dependencies = [
  "serde_json",
  "shlex 1.3.0",
  "similar-asserts",
- "system-deps",
+ "system-deps 10.0.0",
  "systemd",
  "tempfile",
  "termcolor",
@@ -3775,9 +3688,9 @@ checksum = "e3a9fe34e3e7a50316060351f37187a3f546bce95496156754b601a5fa71b76e"
 
 [[package]]
 name = "similar"
-version = "2.7.0"
+version = "3.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bbbb5d9659141646ae647b42fe094daf6c6192d1620870b449d9557f748b2daa"
+checksum = "d2f8bec09ae8fae0f4f265a4559a9334be3929d8504e9b536df0a41302bd1733"
 dependencies = [
  "bstr",
  "unicode-segmentation",
@@ -3785,11 +3698,11 @@ dependencies = [
 
 [[package]]
 name = "similar-asserts"
-version = "1.7.0"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5b441962c817e33508847a22bd82f03a30cff43642dc2fae8b050566121eb9a"
+checksum = "997e6ca38e97437973fc9f7f50a50d1274cacd874341a4960fea90067291038c"
 dependencies = [
- "console 0.15.11",
+ "console 0.16.8",
  "similar",
 ]
 
@@ -3973,6 +3886,19 @@ name = "system-deps"
 version = "7.0.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7"
+dependencies = [
+ "cfg-expr",
+ "heck",
+ "pkg-config",
+ "toml",
+ "version-compare",
+]
+
+[[package]]
+name = "system-deps"
+version = "10.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3974f72a9ffbcd74f65488dca4296bf2bc1b41246e7531201a3ce046de6a539c"
 dependencies = [
  "cfg-expr",
  "heck",
