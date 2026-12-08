@@ -254,7 +254,7 @@ dependencies = [
  "rustix",
  "serde",
  "serde_json",
- "shlex 2.0.1",
+ "shlex",
  "tokio",
  "tracing",
  "tracing-journald",
@@ -378,7 +378,7 @@ dependencies = [
  "find-msvc-tools",
  "jobserver",
  "libc",
- "shlex 2.0.1",
+ "shlex",
 ]
 
 [[package]]
@@ -460,7 +460,7 @@ dependencies = [
  "clap",
  "clap_lex",
  "is_executable",
- "shlex 2.0.1",
+ "shlex",
 ]
 
 [[package]]
@@ -582,7 +582,7 @@ dependencies = [
  "env_logger",
  "fn-error-context",
  "hex",
- "indicatif 0.18.6",
+ "indicatif",
  "libsystemd",
  "log",
  "rustix",
@@ -637,7 +637,7 @@ dependencies = [
  "flate2",
  "fn-error-context",
  "hex",
- "indicatif 0.18.6",
+ "indicatif",
  "oci-delta",
  "ocidir",
  "rustix",
@@ -719,19 +719,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973"
 dependencies = [
  "crossbeam-utils",
-]
-
-[[package]]
-name = "console"
-version = "0.15.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "054ccb5b10f9f2cbf51eb355ca1d05c2d279ce1804688d0db74b4733a5aeafd8"
-dependencies = [
- "encode_unicode",
- "libc",
- "once_cell",
- "unicode-width",
- "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -2021,24 +2008,11 @@ dependencies = [
 
 [[package]]
 name = "indicatif"
-version = "0.17.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "183b3088984b400f4cfac3620d5e076c84da5364016b4f49473de574b2586235"
-dependencies = [
- "console 0.15.11",
- "number_prefix",
- "portable-atomic",
- "unicode-width",
- "web-time",
-]
-
-[[package]]
-name = "indicatif"
 version = "0.18.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9433806cd6b4ec1aba79c021c7e4c58fb4c3b9977c085062e611ac929998fb0c"
 dependencies = [
- "console 0.16.8",
+ "console",
  "portable-atomic",
  "unicode-width",
  "unit-prefix",
@@ -2507,12 +2481,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "number_prefix"
-version = "0.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "830b246a0e5f20af87141b25c173cd1b609bd7779a4617d6ec582abaf90870f3"
-
-[[package]]
 name = "oci-delta"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2675,7 +2643,7 @@ dependencies = [
  "gvariant",
  "hex",
  "indexmap",
- "indicatif 0.18.6",
+ "indicatif",
  "io-lifetimes 3.0.2",
  "libc",
  "libsystemd",
@@ -3195,7 +3163,7 @@ dependencies = [
  "fail",
  "fn-error-context",
  "futures",
- "indicatif 0.17.11",
+ "indicatif",
  "indoc",
  "is-terminal",
  "libc",
@@ -3220,7 +3188,7 @@ dependencies = [
  "serde-saphyr",
  "serde_derive",
  "serde_json",
- "shlex 1.3.0",
+ "shlex",
  "similar-asserts",
  "system-deps 10.0.0",
  "systemd",
@@ -3491,12 +3459,6 @@ dependencies = [
 
 [[package]]
 name = "shlex"
-version = "1.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64"
-
-[[package]]
-name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
@@ -3539,7 +3501,7 @@ version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "997e6ca38e97437973fc9f7f50a50d1274cacd874341a4960fea90067291038c"
 dependencies = [
- "console 0.16.8",
+ "console",
  "similar",
 ]
 
