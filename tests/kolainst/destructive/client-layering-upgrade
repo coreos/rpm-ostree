@@ -20,11 +20,11 @@ set -xeuo pipefail
 
 . /etc/os-release
 case $VERSION_ID in
+  45) kernel_release=7.3.3-300.fc45.x86_64
+      koji_kernel_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3136448"
+  ;;
   44) kernel_release=7.0.10-200.fc44.x86_64
       koji_kernel_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3001196"
-  ;;
-  43) kernel_release=7.0.10-100.fc43.x86_64
-      koji_kernel_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3001197"
   ;;
   *) echo "Unsupported Fedora version: $VERSION_ID"
     exit 1
