@@ -12,6 +12,9 @@ for example in "${examples[@]}"; do
     # Inject our code
     tar xvf ${workdir}/install.tar
     sed -ie 's,^\(FROM .*\),\1\nADD usr/ /usr/,' Containerfile
+    # The examples predate bootc: FCOS images no longer carry an ostree repo,
+    # so `ostree container commit` fails there; lint like docs/container.md.
+    sed -i 's,ostree container commit,bootc container lint,' Containerfile
     git diff
 
     # Our built binaries are using testing-devel, which might be a different
