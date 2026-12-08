@@ -327,6 +327,60 @@ jobs:
         with:
           name: install-c10s.tar
           path: install.tar
+  # Fedora 46+ builds without libmodulemd (see packaging/rpm-ostree.spec), so
+  # build the RPMs on rawhide like Fedora does and smoke test them in
+  # fedora-bootc:rawhide. Rawhide breaks often, so these jobs can't fail the
+  # workflow and aren't required checks.
+  build-rawhide:
+    name: "Build (rawhide)"
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    container: quay.io/fedora/fedora:rawhide
+    steps:
+      - name: Install build tools
+        run: dnf -y install git-core make rpm-build
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # For a `git describe` version newer than the image's rpm-ostree
+          fetch-depth: 0
+      # https://github.com/actions/checkout/issues/760
+      - name: Mark git checkout as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Build RPMs
+        run: ./ci/coreosci-rpmbuild.sh
+      - name: Upload RPMs
+        uses: actions/upload-artifact@v4
+        with:
+          name: rpms-rawhide
+          path: |
+            rpm-ostree-20*.rpm
+            rpm-ostree-libs-20*.rpm
+          if-no-files-found: error
+  test-rawhide:
+    name: "Container smoke test (rawhide)"
+    needs: build-rawhide
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    container: quay.io/fedora/fedora-bootc:rawhide
+    steps:
+      - name: Download RPMs
+        uses: actions/download-artifact@v4.1.7
+        with:
+          name: rpms-rawhide
+      # Check that the image's own rpm-ostree really got replaced
+      - name: Install
+        run: |
+          dnf -y install ./*.rpm
+          test "$(rpm -q rpm-ostree)" = "$(rpm -qp rpm-ostree-20*.rpm)"
+      - name: Smoke test
+        run: |
+          set -xeuo pipefail
+          rpm-ostree --version
+          if rpm-ostree --version | grep modulemd || ldd /usr/bin/rpm-ostree | grep modulemd ||
+             rpm -q --requires rpm-ostree rpm-ostree-libs | grep modulemd; then exit 1; fi
+          rpm-ostree install tmux
+          rpm -q tmux
   # Doc: https://github.com/redhat-plumbers-in-action/differential-shellcheck#usage
   differential-shellcheck:
     name: Differential ShellCheck
