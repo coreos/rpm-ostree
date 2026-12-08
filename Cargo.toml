@@ -79,7 +79,7 @@ phf = { version = "0.12", features = ["macros"] }
 rand = "0.10.1"
 rayon = "1.12.0"
 regex = "1.10"
-rusqlite = "0.37.0"
+rusqlite = "0.43.0"
 reqwest = { version = "0.13", default-features = false, features = ["native-tls", "blocking", "gzip", "charset", "http2", "system-proxy"] }
 rpmostree-client = { path = "rust/rpmostree-client", version = "0.1.0" }
 rust-ini = "0.21.3"
