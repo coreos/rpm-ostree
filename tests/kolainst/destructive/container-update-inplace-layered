@@ -58,7 +58,7 @@ case "${AUTOPKGTEST_REBOOT_MARK:-}" in
     cat > Dockerfile <<'EOF'
 FROM localhost/deploy-from-self-base
 COPY foo.rpm /tmp/foo.rpm
-RUN rm -f /etc/yum.repos.d/*.repo && \
+RUN rm -f /etc/yum.repos.d/*.repo /usr/share/dnf5/repos.d/*.repo && \
     rpm-ostree install /tmp/foo.rpm && rm /tmp/foo.rpm && \
     echo 'first layer' > /usr/share/deploy-from-self-layered
 RUN echo 'second layer' > /usr/share/deploy-from-self-layered && \

@@ -107,7 +107,7 @@ ex-override-replace:
 EOF
 cat > Dockerfile << EOF
 FROM localhost/bootc
-RUN rm -rf /etc/yum.repos.d/*  # Ensure we work offline
+RUN rm -rf /etc/yum.repos.d/* /usr/share/dnf5/repos.d/*  # Ensure we work offline
 ADD local.repo /etc/yum.repos.d/
 RUN rpm-ostree install bar
 RUN mkdir -p /etc/rpm-ostree/origin.d

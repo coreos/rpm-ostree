@@ -112,9 +112,11 @@ EOF
 EOF
   vm_cmd systemctl try-restart rpm-ostreed
 
-  # also move the default yum repos, we don't want em
-  vm_cmd mv /etc/yum.repos.d{,.bak}
-  vm_cmd mkdir /etc/yum.repos.d
+  # also disable the default yum repos, we don't want em
+  vm_shell_inline <<EOF
+$(declare -f libtest_disable_repos)
+libtest_disable_repos
+EOF
 }
 
 # $1 - file to send
