@@ -21,4 +21,8 @@ nav_order: 3
 8. Push the tag using `git push $upstream v202X.XX`.
 9. Create the xz tarball: `make -C packaging -f Makefile.dist-packaging dist-snapshot`
 10. Create a GitHub release for the new release tag using its contents and
-    attach the tarball.
+    attach the tarball before publishing it: publishing triggers Packit, which
+    fetches the tarball from the release.
+11. Packit opens a pull request in Fedora dist-git for each active branch.
+    Review and merge them; Packit then builds them in Koji and files the
+    Bodhi updates for the branched releases.
