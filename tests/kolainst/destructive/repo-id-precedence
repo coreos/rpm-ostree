@@ -23,6 +23,30 @@ list_repos() {
     jq '[.data[0][] | {id: .id.data, description: .description.data, enabled: .["is-enabled"].data}]'
 }
 
+# As in dnf5's default reposdir, /etc/distro.repos.d comes after
+# /etc/yum.repos.d (and before /usr/share/dnf5/repos.d)
+mkdir -p /etc/distro.repos.d
+cat > /etc/distro.repos.d/precedence.repo << EOF
+[precedence-shared]
+name=from /etc/distro.repos.d
+baseurl=file:///nonexistent
+[precedence-distro]
+name=from /etc/distro.repos.d
+baseurl=file:///nonexistent
+EOF
+cat > /etc/yum.repos.d/precedence.repo << EOF
+[precedence-shared]
+name=from /etc/yum.repos.d
+baseurl=file:///nonexistent
+enabled=0
+EOF
+list_repos > repos.json
+assert_jq repos.json \
+  '[.[] | select(.id == "precedence-shared")] | length == 1 and (.[0].enabled | not) and .[0].description == "from /etc/yum.repos.d"' \
+  '[.[] | select(.id == "precedence-distro")] | length == 1 and .[0].enabled'
+rm -r /etc/distro.repos.d /etc/yum.repos.d/precedence.repo
+echo "ok /etc/distro.repos.d"
+
 distrepos=/usr/share/dnf5/repos.d
 if ! test -f ${distrepos}/fedora.repo; then
   echo "ok skipping: no ${distrepos}/fedora.repo"

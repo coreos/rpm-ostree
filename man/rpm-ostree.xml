@@ -911,16 +911,17 @@ $ systemctl start postgresql  # Some setup required
     <title>Repository configuration and GPG keys</title>
 
     <para>
-      rpm-ostree uses the libdnf shared library, which honors both
-      <literal>/etc/yum.repos.d</literal> (for user configuration) and
+      rpm-ostree uses the libdnf shared library, which honors
+      <literal>/etc/yum.repos.d</literal> (for user configuration),
+      <literal>/etc/distro.repos.d</literal> and
       <literal>/usr/share/dnf5/repos.d</literal> (for distribution-provided configuration).
       Note that rpm-md (yum/dnf) repositories are only checked if client-side package layering is
       enabled.
     </para>
 
     <para>
-      As with dnf5, a repository defined in both directories uses only the definition from
-      <literal>/etc/yum.repos.d</literal>. To change or disable a repository shipped in
+      As with dnf5, a repository defined in more than one of these directories uses only the
+      definition from the first of them in the order above. To change or disable a repository shipped in
       <literal>/usr/share/dnf5/repos.d</literal>, copy its <literal>.repo</literal> file to
       <literal>/etc/yum.repos.d</literal> and edit the copy.
     </para>

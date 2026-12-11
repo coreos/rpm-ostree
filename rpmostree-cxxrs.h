@@ -2090,7 +2090,8 @@ void testutils_entrypoint (::rust::Vec<::rust::String> argv);
 ::std::uint32_t treefile_delete_client_etc ();
 
 // Return the list of repo configuration directories to search
-// (e.g. ["/etc/yum.repos.d", "/usr/share/dnf5/repos.d"]).
+// in order of precedence (e.g. ["/etc/yum.repos.d", "/etc/distro.repos.d",
+// "/usr/share/dnf5/repos.d"]).
 ::rust::Vec<::rust::String> get_repos_dirs () noexcept;
 
 ::rust::Vec<::rpmostreecxx::ShadowedRepo>

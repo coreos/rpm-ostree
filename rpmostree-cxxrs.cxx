@@ -5690,7 +5690,8 @@ RepoPackage::get_packages () const noexcept
 }
 
 // Return the list of repo configuration directories to search
-// (e.g. ["/etc/yum.repos.d", "/usr/share/dnf5/repos.d"]).
+// in order of precedence (e.g. ["/etc/yum.repos.d", "/etc/distro.repos.d",
+// "/usr/share/dnf5/repos.d"]).
 ::rust::Vec<::rust::String>
 get_repos_dirs () noexcept
 {

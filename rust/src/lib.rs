@@ -719,7 +719,8 @@ pub mod ffi {
     // composepost.rs
     extern "Rust" {
         /// Return the list of repo configuration directories to search
-        /// (e.g. ["/etc/yum.repos.d", "/usr/share/dnf5/repos.d"]).
+        /// in order of precedence (e.g. ["/etc/yum.repos.d", "/etc/distro.repos.d",
+        /// "/usr/share/dnf5/repos.d"]).
         fn get_repos_dirs() -> Vec<String>;
         fn shadowed_repo_definitions(
             repos_dirs: &Vec<String>,
