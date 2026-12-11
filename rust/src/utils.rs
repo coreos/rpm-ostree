@@ -59,14 +59,58 @@ where
             })?;
             pf
         }
-        InputFormat::YAML => {
-            let pf: T = serde_yaml::from_reader(input).map_err(|e| {
-                io::Error::new(io::ErrorKind::InvalidInput, format!("serde-yaml: {e}"))
-            })?;
-            pf
-        }
+        InputFormat::YAML => yaml_from_reader(input)?,
     };
     Ok(parsed)
+}
+
+/// Parse a single YAML document. Errors are rendered as a single line
+/// with the location, e.g. "unknown field `foo` at line 2, column 1".
+pub(crate) fn yaml_from_reader<T, R: io::Read>(input: R) -> Result<T>
+where
+    T: serde::de::DeserializeOwned,
+{
+    // Keep the scalar typing of serde_yaml, which we used before:
+    // only true/false are booleans, numbers like 0644, 1_000 or 0XFF
+    // remain strings (serde-saphyr always leaves uppercase radix
+    // prefixes as strings), and a plain null or empty value is read as
+    // text for a string rather than being an error. Duplicate keys in a
+    // map keep the last value; duplicate fields in a struct are an error.
+    // An empty value for a list or map that isn't optional is read as
+    // empty by fields using deserialize_null_default() below.
+    let opts = serde_saphyr::options! {
+        strict_booleans: true,
+        leading_zero_numbers_as_strings: true,
+        underscored_numbers_as_strings: true,
+        null_as_string: true,
+        duplicate_keys: serde_saphyr::DuplicateKeyPolicy::PassThrough,
+        // We render errors on a single line, without the source snippet
+        with_snippet: false,
+    };
+    serde_saphyr::from_reader_with_options(input, opts).map_err(|e| {
+        let msg = match e {
+            // This one renders as just "IO error"
+            serde_saphyr::Error::IOError { cause } => cause.to_string(),
+            e => e.render_with_formatter(&serde_saphyr::UserMessageFormatter),
+        };
+        io::Error::new(io::ErrorKind::InvalidInput, msg).into()
+    })
+}
+
+/// Deserialize an empty or null value as `T::default()`, for a list or map
+/// that isn't optional, as in `packages:` with nothing after it. serde_yaml
+/// read an empty value as an empty list or map, which serde-saphyr only does
+/// for an `Option`. Unlike with serde_yaml, an explicit `~` or `null` is
+/// accepted too. Without `#[serde(default)]`, a missing field stays an error.
+pub(crate) fn deserialize_null_default<'de, D, T>(
+    deserializer: D,
+) -> std::result::Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + serde::Deserialize<'de>,
+{
+    let value: Option<T> = serde::Deserialize::deserialize(deserializer)?;
+    Ok(value.unwrap_or_default())
 }
 
 /// Given a URL, download it to an O_TMPFILE (temporary file descriptor).

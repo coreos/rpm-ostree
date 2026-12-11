@@ -26,6 +26,7 @@ const RPMOSTREE_EXTENSIONS_STATE_FILE: &str = ".rpm-ostree-state-chksum";
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct Extensions {
+    #[serde(deserialize_with = "utils::deserialize_null_default")]
     extensions: HashMap<String, Extension>,
     #[serde(skip_serializing_if = "Option::is_none")]
     repos: Option<Vec<String>>,
@@ -34,6 +35,7 @@ pub struct Extensions {
 #[derive(Serialize, Deserialize, Debug)]
 #[serde(rename_all = "kebab-case")]
 pub struct Extension {
+    #[serde(deserialize_with = "utils::deserialize_null_default")]
     packages: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     repos: Option<Vec<String>>,
@@ -59,7 +61,7 @@ fn extensions_load_stream(
     basearch: &str,
     base_pkgs: &[StringMapping],
 ) -> Result<Box<Extensions>> {
-    let mut parsed: Extensions = serde_yaml::from_reader(stream)?;
+    let mut parsed: Extensions = utils::yaml_from_reader(stream)?;
 
     parsed.extensions.retain(|_, ext| {
         ext.architectures
@@ -212,6 +214,36 @@ mod tests {
                 v: "1.2-3".into(),
             },
         ]
+    }
+
+    #[test]
+    fn empty_collections() {
+        // As with serde_yaml, an empty value is an empty list or map; `~` is
+        // accepted too
+        for buf in [
+            "extensions:\n",
+            "extensions: ~\n",
+            "extensions: {}\n",
+            "extensions:\n  foo:\n    packages:\n",
+            "extensions:\n  foo:\n    packages: ~\n",
+            "extensions:\n  foo:\n    packages: []\n",
+        ] {
+            let mut input = Cursor::new(buf);
+            let extensions = extensions_load_stream(&mut input, "x86_64", &base_rpmdb()).unwrap();
+            assert!(extensions.get_os_extension_packages().is_empty(), "{buf}");
+        }
+        // A missing field is still an error
+        for (buf, field) in [
+            ("repos: [a]\n", "extensions"),
+            ("extensions:\n  foo:\n    kind: development\n", "packages"),
+        ] {
+            let mut input = Cursor::new(buf);
+            let e = extensions_load_stream(&mut input, "x86_64", &base_rpmdb()).unwrap_err();
+            assert!(
+                e.to_string().contains(&format!("missing field `{field}`")),
+                "{buf}: {e}"
+            );
+        }
     }
 
     #[test]

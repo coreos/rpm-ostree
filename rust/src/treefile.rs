@@ -2704,6 +2704,7 @@ pub(crate) struct BaseComposeConfigFields {
 #[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq, Eq)]
 pub(crate) struct RepoPackage {
     pub(crate) repo: String,
+    #[serde(deserialize_with = "utils::deserialize_null_default")]
     pub(crate) packages: BTreeSet<String>,
 }
 
@@ -3246,6 +3247,91 @@ pub(crate) mod tests {
             },
             Ok(_) => panic!("Expected invalid treefile"),
         }
+    }
+
+    #[test]
+    fn yaml_anchors_merge_keys_and_scalars() {
+        let buf = indoc! {r#"
+            ref: "exampleos/x86_64/blah"
+            repos: &repos
+              - baserepo
+              - updates
+            lockfile-repos: *repos
+            releasever: 0755
+            metadata: &base
+              mode: 0644
+              enabled: yes
+              big: 1_000
+              hex: 0XFF
+              dup: first
+              dup: last
+            add-commit-metadata:
+              <<: *base
+              enabled: true
+        "#};
+        let mut input = Cursor::new(buf);
+        let treefile =
+            treefile_parse_stream(utils::InputFormat::YAML, &mut input, Some(ARCH_X86_64)).unwrap();
+        let repos = Some(vec!["baserepo".to_string(), "updates".to_string()]);
+        assert_eq!(treefile.base.repos, repos);
+        assert_eq!(treefile.base.lockfile_repos, repos);
+        // As with serde_yaml, only true/false are booleans and these remain strings
+        assert_eq!(
+            treefile.base.releasever,
+            Some(ReleaseVer::String("0755".into()))
+        );
+        let metadata = treefile.base.metadata.unwrap();
+        assert_eq!(metadata["mode"], "0644");
+        assert_eq!(metadata["enabled"], "yes");
+        assert_eq!(metadata["big"], "1_000");
+        assert_eq!(metadata["hex"], "0XFF");
+        // A duplicate map key keeps the last value
+        assert_eq!(metadata["dup"], "last");
+        let commit_metadata = treefile.base.add_commit_metadata.unwrap();
+        assert_eq!(commit_metadata["mode"], "0644");
+        assert_eq!(commit_metadata["enabled"], true);
+    }
+
+    #[test]
+    fn yaml_duplicate_struct_field() {
+        let mut input = Cursor::new("ref: a\nref: b\n");
+        let e = treefile_parse_stream(utils::InputFormat::YAML, &mut input, Some(ARCH_X86_64))
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("duplicate field `ref`"), "{e}");
+    }
+
+    #[test]
+    fn yaml_empty_collections() {
+        let parse = |buf: &str| {
+            treefile_parse_stream(
+                utils::InputFormat::YAML,
+                &mut Cursor::new(buf),
+                Some(ARCH_X86_64),
+            )
+        };
+        // As with serde_yaml, an empty value is an empty set; `~` is accepted too
+        for value in ["", " ~", " []"] {
+            let buf = format!("ref: x\nrepo-packages:\n  - repo: foo\n    packages:{value}\n");
+            let treefile = parse(&buf).unwrap();
+            assert!(
+                treefile.repo_packages.unwrap()[0].packages.is_empty(),
+                "{buf}"
+            );
+        }
+        // A missing field is still an error
+        let e = parse("ref: x\nrepo-packages:\n  - repo: foo\n").unwrap_err();
+        assert!(e.to_string().contains("missing field `packages`"), "{e}");
+    }
+
+    #[test]
+    fn yaml_error_location() {
+        let mut input = Cursor::new("ref: foo\nboot-location: nowhere\n");
+        let e = treefile_parse_stream(utils::InputFormat::YAML, &mut input, Some(ARCH_X86_64))
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("unknown variant `nowhere`"), "{e}");
+        assert!(e.contains("line 2"), "{e}");
     }
 
     #[test]
