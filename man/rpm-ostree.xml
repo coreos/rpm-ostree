@@ -919,6 +919,13 @@ $ systemctl start postgresql  # Some setup required
     </para>
 
     <para>
+      As with dnf5, a repository defined in both directories uses only the definition from
+      <literal>/etc/yum.repos.d</literal>. To change or disable a repository shipped in
+      <literal>/usr/share/dnf5/repos.d</literal>, copy its <literal>.repo</literal> file to
+      <literal>/etc/yum.repos.d</literal> and edit the copy.
+    </para>
+
+    <para>
       However, the behavior for GPG keys is slightly different from a traditional <command>rpm</command>
       system.  Essentially, all GPG keys in <literal>/etc/pki/rpm-gpg</literal> and
       <literal>/usr/share/pki/rpm-gpg</literal> are loaded and trusted.

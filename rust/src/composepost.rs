@@ -67,6 +67,49 @@ pub(crate) fn get_repos_dirs() -> Vec<String> {
     vec![ABS_YUM_REPOS_D.to_string(), ABS_DNF5_REPOS_D.to_string()]
 }
 
+/// Find the repo definitions that dnf5 would ignore. dnf5 reads the repos
+/// dirs in order, and the `.repo` files in each sorted by name, and only keeps
+/// the first definition of a repo id. This is how a copy in /etc/yum.repos.d
+/// overrides a file shipped in /usr/share/dnf5/repos.d. libdnf instead loads
+/// every definition, so callers use this to drop the others.
+///
+/// Returns each shadowed definition's index in `repos`, ascending, with the
+/// index of the definition that wins over it. Definitions from files that
+/// aren't directly in one of `repos_dirs` (e.g. removable media) are ignored.
+pub(crate) fn shadowed_repo_definitions(
+    repos_dirs: &Vec<String>,
+    repos: &Vec<crate::ffi::RepoDefinition>,
+) -> Vec<crate::ffi::ShadowedRepo> {
+    // dnf5's precedence: the index of the repos dir, then the file name.
+    fn precedence<'a>(repos_dirs: &[String], filename: &'a str) -> Option<(usize, &'a str)> {
+        let path = Utf8Path::new(filename);
+        let (parent, name) = (path.parent()?, path.file_name()?);
+        repos_dirs
+            .iter()
+            .position(|d| !d.is_empty() && Utf8Path::new(d) == parent)
+            .map(|i| (i, name))
+    }
+    let keys: Vec<_> = repos
+        .iter()
+        .map(|r| precedence(repos_dirs, &r.filename))
+        .collect();
+    let mut winners = std::collections::HashMap::new();
+    for (i, (repo, key)) in repos.iter().zip(&keys).enumerate() {
+        let Some(key) = *key else { continue };
+        let winner = winners.entry(repo.id.as_str()).or_insert((i, key));
+        if key < winner.1 {
+            *winner = (i, key);
+        }
+    }
+    (0..repos.len())
+        .filter(|&index| keys[index].is_some())
+        .filter_map(|index| {
+            let winner = winners[repos[index].id.as_str()].0;
+            (winner != index).then_some(crate::ffi::ShadowedRepo { index, winner })
+        })
+        .collect()
+}
+
 const SD_LOCAL_FS_TARGET_REQUIRES: &str = "usr/lib/systemd/system/local-fs.target.requires";
 
 #[context("Moving {}", name)]
@@ -1350,6 +1393,74 @@ mod tests {
     use cap_std::fs::{Dir, DirBuilder};
     use cap_std_ext::{cap_std, cap_tempfile};
     use std::os::fd::{AsFd as _, AsRawFd as _};
+
+    #[test]
+    fn test_shadowed_repo_definitions() {
+        let dirs = vec![
+            "/etc/yum.repos.d".to_string(),
+            "/usr/share/dnf5/repos.d/".to_string(),
+        ];
+        // (repos as (id, filename) in libdnf's load order, expected (index, winner) pairs)
+        let cases: &[(&[(&str, &str)], &[(usize, usize)])] = &[
+            (&[], &[]),
+            // Distinct ids, nothing is shadowed
+            (
+                &[
+                    ("fedora", "/usr/share/dnf5/repos.d/fedora.repo"),
+                    ("local", "/etc/yum.repos.d/local.repo"),
+                ],
+                &[],
+            ),
+            // /etc wins over /usr whatever the file names and the load order
+            (
+                &[
+                    ("fedora", "/usr/share/dnf5/repos.d/fedora.repo"),
+                    ("updates", "/usr/share/dnf5/repos.d/fedora-updates.repo"),
+                    ("fedora", "/etc/yum.repos.d/fedora.repo"),
+                    ("updates", "/etc/yum.repos.d/zz-updates.repo"),
+                ],
+                &[(0, 2), (1, 3)],
+            ),
+            // Within one dir, the first file name in sort order wins
+            (
+                &[
+                    ("fedora", "/etc/yum.repos.d/b.repo"),
+                    ("fedora", "/etc/yum.repos.d/a.repo"),
+                    ("fedora", "/usr/share/dnf5/repos.d/0.repo"),
+                ],
+                &[(0, 1), (2, 1)],
+            ),
+            // Files outside the repos dirs neither shadow nor get shadowed
+            (
+                &[
+                    ("media", "/run/media/disk/media.repo"),
+                    ("media", "/usr/share/dnf5/repos.d/media.repo"),
+                    ("other", "/etc/yum.repos.d/sub/other.repo"),
+                    ("other", ""),
+                    ("other", "/usr/share/dnf5/repos.d/other.repo"),
+                ],
+                &[],
+            ),
+        ];
+        for (repos, expected) in cases {
+            let repos = repos
+                .iter()
+                .map(|(id, filename)| crate::ffi::RepoDefinition {
+                    id: id.to_string(),
+                    filename: filename.to_string(),
+                })
+                .collect();
+            let expected: Vec<_> = expected
+                .iter()
+                .map(|&(index, winner)| crate::ffi::ShadowedRepo { index, winner })
+                .collect();
+            assert_eq!(
+                shadowed_repo_definitions(&dirs, &repos),
+                expected,
+                "{repos:?}"
+            );
+        }
+    }
 
     #[test]
     fn stripany() {

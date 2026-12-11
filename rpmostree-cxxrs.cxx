@@ -1295,6 +1295,8 @@ catch (::std::exception const &e)
 namespace rpmostreecxx
 {
 struct StringMapping;
+struct RepoDefinition;
+struct ShadowedRepo;
 enum class SystemHostType : ::std::uint8_t;
 enum class BubblewrapMutability : ::std::uint8_t;
 struct Bubblewrap;
@@ -1354,6 +1356,33 @@ struct StringMapping final
   using IsRelocatable = ::std::true_type;
 };
 #endif // CXXBRIDGE1_STRUCT_rpmostreecxx$StringMapping
+
+#ifndef CXXBRIDGE1_STRUCT_rpmostreecxx$RepoDefinition
+#define CXXBRIDGE1_STRUCT_rpmostreecxx$RepoDefinition
+// A repo id and the .repo file defining it.
+struct RepoDefinition final
+{
+  ::rust::String id;
+  ::rust::String filename;
+
+  using IsRelocatable = ::std::true_type;
+};
+#endif // CXXBRIDGE1_STRUCT_rpmostreecxx$RepoDefinition
+
+#ifndef CXXBRIDGE1_STRUCT_rpmostreecxx$ShadowedRepo
+#define CXXBRIDGE1_STRUCT_rpmostreecxx$ShadowedRepo
+// A repo definition shadowed by an earlier one with the same id; both are
+// indices into the list of definitions.
+struct ShadowedRepo final
+{
+  ::std::size_t index CXX_DEFAULT_VALUE (0);
+  ::std::size_t winner CXX_DEFAULT_VALUE (0);
+
+  bool operator== (ShadowedRepo const &) const noexcept;
+  bool operator!= (ShadowedRepo const &) const noexcept;
+  using IsRelocatable = ::std::true_type;
+};
+#endif // CXXBRIDGE1_STRUCT_rpmostreecxx$ShadowedRepo
 
 #ifndef CXXBRIDGE1_ENUM_rpmostreecxx$SystemHostType
 #define CXXBRIDGE1_ENUM_rpmostreecxx$SystemHostType
@@ -1995,6 +2024,9 @@ static_assert (static_cast<::std::uint8_t> (
 
 extern "C"
 {
+  bool rpmostreecxx$cxxbridge1$194$ShadowedRepo$operator$eq (ShadowedRepo const &,
+                                                             ShadowedRepo const &) noexcept;
+
   ::rust::repr::PtrLen rpmostreecxx$cxxbridge1$194$is_bare_split_xattrs (bool *return$) noexcept;
 
   bool rpmostreecxx$cxxbridge1$194$is_http_arg (::rust::Str arg) noexcept;
@@ -2796,6 +2828,11 @@ extern "C"
 
   void rpmostreecxx$cxxbridge1$194$get_repos_dirs (::rust::Vec<::rust::String> *return$) noexcept;
 
+  void rpmostreecxx$cxxbridge1$194$shadowed_repo_definitions (
+      ::rust::Vec<::rust::String> const &repos_dirs,
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> const &repos,
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> *return$) noexcept;
+
   ::rust::repr::PtrLen
   rpmostreecxx$cxxbridge1$194$varsubstitute (::rust::Str s,
                                              ::rust::Vec<::rpmostreecxx::StringMapping> const &vars,
@@ -3370,6 +3407,18 @@ extern "C"
     return throw$;
   }
 } // extern "C"
+
+bool
+ShadowedRepo::operator== (ShadowedRepo const &rhs) const noexcept
+{
+  return rpmostreecxx$cxxbridge1$194$ShadowedRepo$operator$eq (*this, rhs);
+}
+
+bool
+ShadowedRepo::operator!= (ShadowedRepo const &rhs) const noexcept
+{
+  return !(*this == rhs);
+}
 
 bool
 is_bare_split_xattrs ()
@@ -5650,6 +5699,15 @@ get_repos_dirs () noexcept
   return ::std::move (return$.value);
 }
 
+::rust::Vec<::rpmostreecxx::ShadowedRepo>
+shadowed_repo_definitions (::rust::Vec<::rust::String> const &repos_dirs,
+                           ::rust::Vec<::rpmostreecxx::RepoDefinition> const &repos) noexcept
+{
+  ::rust::MaybeUninit<::rust::Vec<::rpmostreecxx::ShadowedRepo>> return$;
+  rpmostreecxx$cxxbridge1$194$shadowed_repo_definitions (repos_dirs, repos, &return$.value);
+  return ::std::move (return$.value);
+}
+
 ::rust::String
 varsubstitute (::rust::Str s, ::rust::Vec<::rpmostreecxx::StringMapping> const &vars)
 {
@@ -6297,6 +6355,40 @@ extern "C"
   void cxxbridge1$rust_vec$rpmostreecxx$OverrideReplacement$truncate (
       ::rust::Vec<::rpmostreecxx::OverrideReplacement> *ptr, ::std::size_t len) noexcept;
 
+  void cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$new (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> const *ptr) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$drop (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> *ptr) noexcept;
+  ::std::size_t cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$len (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> const *ptr) noexcept;
+  ::std::size_t cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$capacity (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> const *ptr) noexcept;
+  ::rpmostreecxx::RepoDefinition const *cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$data (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> const *ptr) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$reserve_total (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> *ptr, ::std::size_t new_cap) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$set_len (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> *ptr, ::std::size_t len) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$truncate (
+      ::rust::Vec<::rpmostreecxx::RepoDefinition> *ptr, ::std::size_t len) noexcept;
+
+  void cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$new (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> const *ptr) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$drop (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> *ptr) noexcept;
+  ::std::size_t cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$len (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> const *ptr) noexcept;
+  ::std::size_t cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$capacity (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> const *ptr) noexcept;
+  ::rpmostreecxx::ShadowedRepo const *cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$data (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> const *ptr) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$reserve_total (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> *ptr, ::std::size_t new_cap) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$set_len (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> *ptr, ::std::size_t len) noexcept;
+  void cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$truncate (
+      ::rust::Vec<::rpmostreecxx::ShadowedRepo> *ptr, ::std::size_t len) noexcept;
+
   void cxxbridge1$rust_vec$rpmostreecxx$StringMapping$new (
       ::rust::Vec<::rpmostreecxx::StringMapping> const *ptr) noexcept;
   void cxxbridge1$rust_vec$rpmostreecxx$StringMapping$drop (
@@ -6773,6 +6865,98 @@ void
 Vec<::rpmostreecxx::OverrideReplacement>::truncate (::std::size_t len)
 {
   return cxxbridge1$rust_vec$rpmostreecxx$OverrideReplacement$truncate (this, len);
+}
+template <> Vec<::rpmostreecxx::RepoDefinition>::Vec () noexcept
+{
+  cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$new (this);
+}
+template <>
+void
+Vec<::rpmostreecxx::RepoDefinition>::drop () noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$drop (this);
+}
+template <>
+::std::size_t
+Vec<::rpmostreecxx::RepoDefinition>::size () const noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$len (this);
+}
+template <>
+::std::size_t
+Vec<::rpmostreecxx::RepoDefinition>::capacity () const noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$capacity (this);
+}
+template <>
+::rpmostreecxx::RepoDefinition const *
+Vec<::rpmostreecxx::RepoDefinition>::data () const noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$data (this);
+}
+template <>
+void
+Vec<::rpmostreecxx::RepoDefinition>::reserve_total (::std::size_t new_cap) noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$reserve_total (this, new_cap);
+}
+template <>
+void
+Vec<::rpmostreecxx::RepoDefinition>::set_len (::std::size_t len) noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$set_len (this, len);
+}
+template <>
+void
+Vec<::rpmostreecxx::RepoDefinition>::truncate (::std::size_t len)
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$RepoDefinition$truncate (this, len);
+}
+template <> Vec<::rpmostreecxx::ShadowedRepo>::Vec () noexcept
+{
+  cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$new (this);
+}
+template <>
+void
+Vec<::rpmostreecxx::ShadowedRepo>::drop () noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$drop (this);
+}
+template <>
+::std::size_t
+Vec<::rpmostreecxx::ShadowedRepo>::size () const noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$len (this);
+}
+template <>
+::std::size_t
+Vec<::rpmostreecxx::ShadowedRepo>::capacity () const noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$capacity (this);
+}
+template <>
+::rpmostreecxx::ShadowedRepo const *
+Vec<::rpmostreecxx::ShadowedRepo>::data () const noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$data (this);
+}
+template <>
+void
+Vec<::rpmostreecxx::ShadowedRepo>::reserve_total (::std::size_t new_cap) noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$reserve_total (this, new_cap);
+}
+template <>
+void
+Vec<::rpmostreecxx::ShadowedRepo>::set_len (::std::size_t len) noexcept
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$set_len (this, len);
+}
+template <>
+void
+Vec<::rpmostreecxx::ShadowedRepo>::truncate (::std::size_t len)
+{
+  return cxxbridge1$rust_vec$rpmostreecxx$ShadowedRepo$truncate (this, len);
 }
 template <> Vec<::rpmostreecxx::StringMapping>::Vec () noexcept
 {

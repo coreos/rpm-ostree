@@ -86,6 +86,21 @@ pub mod ffi {
         v: String,
     }
 
+    /// A repo id and the .repo file defining it.
+    #[derive(Clone, Debug)]
+    struct RepoDefinition {
+        id: String,
+        filename: String,
+    }
+
+    /// A repo definition shadowed by an earlier one with the same id; both are
+    /// indices into the list of definitions.
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    struct ShadowedRepo {
+        index: usize,
+        winner: usize,
+    }
+
     /// Classify the running system.
     #[derive(Clone, Debug)]
     enum SystemHostType {
@@ -706,6 +721,10 @@ pub mod ffi {
         /// Return the list of repo configuration directories to search
         /// (e.g. ["/etc/yum.repos.d", "/usr/share/dnf5/repos.d"]).
         fn get_repos_dirs() -> Vec<String>;
+        fn shadowed_repo_definitions(
+            repos_dirs: &Vec<String>,
+            repos: &Vec<RepoDefinition>,
+        ) -> Vec<ShadowedRepo>;
     }
 
     // utils.rs
