@@ -6,7 +6,7 @@ cd $(mktemp -d)
 
 set -x
 
-rm -rf /etc/yum.repos.d/*
+libtest_disable_repos
 cat > /etc/yum.repos.d/vmcheck.repo << EOF
 [test-repo]
 name=test-repo

@@ -43,7 +43,7 @@ mv /etc/rpm-ostreed.conf{.bak,} && rpm-ostree reload
 echo "ok LockLayering"
 
 # test recommends
-rm -rf /etc/yum.repos.d/*
+libtest_disable_repos
 cat > /etc/yum.repos.d/vmcheck.repo << EOF
 [test-repo]
 name=test-repo

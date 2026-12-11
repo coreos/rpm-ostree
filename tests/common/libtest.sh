@@ -521,12 +521,26 @@ enabled=1
 EOF
 }
 
+# Disable all rpm-md repos so nothing tries to reach the network.
+# Since Fedora 45, the distribution's repo files live in
+# /usr/share/dnf5/repos.d, which is read-only on the host, so
+# disable those through a repos.override.d drop-in instead.
+libtest_disable_repos() {
+    rm -vrf /etc/yum.repos.d/*
+    local distrepos=/usr/share/dnf5/repos.d
+    if [ -d "${distrepos}" ]; then
+        mkdir -p /etc/dnf/repos.override.d
+        find "${distrepos}" -name '*.repo' -exec sed -n -e '/^\[/{p;s/.*/enabled=0/p}' {} + \
+            > /etc/dnf/repos.override.d/99-libtest-offline.repo
+    fi
+}
+
 # Use this at the top of installed tests which should
 # run fully offline.  We also canonicalize to a single
 # deployment.
 libtest_prepare_offline() {
     rpm-ostree cleanup -pr
-    rm -vrf /etc/yum.repos.d/*
+    libtest_disable_repos
 }
 
 # Like libtest_prepare_offline but also rebases to a vmcheck ref
