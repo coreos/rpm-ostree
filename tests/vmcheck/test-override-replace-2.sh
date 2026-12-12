@@ -157,6 +157,13 @@ versionid=$(vm_cmd grep -E '^VERSION_ID=' /etc/os-release)
 versionid=${versionid:11} # trim off VERSION_ID=
 vm_cmd rpm-ostree db list "$(vm_get_deployment_info 0 checksum)" > current-dblist.txt
 case $versionid in
+  45)
+    evr=45.15-2.fc45
+    koji_urls=(
+        https://koji.fedoraproject.org/koji/buildinfo?buildID=3091785
+        https://koji.fedoraproject.org/koji/buildinfo?buildID=3037707
+    )
+    ;;
   44)
     evr=43.3-1.fc44
     koji_urls=(

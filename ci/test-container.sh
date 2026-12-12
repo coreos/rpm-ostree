@@ -14,6 +14,14 @@ versionid=$(. /usr/lib/os-release && echo $VERSION_ID)
 # Builds should be tagged in coreos-pool or f${N}-updates to avoid Koji GC.
 ignition_url_suffix=2.17.0/4.fc40/x86_64/ignition-2.17.0-4.fc40."$(arch)".rpm
 case $versionid in
+  45)
+    # ignition-2.27.0-2.fc45 (f45 and coreos-pool, different from image's -3)
+    # kernel-7.3.3-300.fc45 (f45-updates and coreos-pool, different from image's 7.3.4)
+    koji_ignition_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3092640"
+    koji_kernel_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3136448"
+    kver=7.3.3
+    krev=300
+    ;;
   44)
     # ignition-2.26.0-2.fc44 (coreos-pool, different from image's -4)
     # kernel-7.0.10-200.fc44 (coreos-pool, different from image's -201)
@@ -21,14 +29,6 @@ case $versionid in
     koji_kernel_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3001196"
     kver=7.0.10
     krev=200
-    ;;
-  43)
-    # ignition-2.26.0-4.fc43 (coreos-pool)
-    # kernel-7.0.10-100.fc43 (f43-updates, differs from latest -101)
-    koji_ignition_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=2970136"
-    koji_kernel_url="https://koji.fedoraproject.org/koji/buildinfo?buildID=3001197"
-    kver=7.0.10
-    krev=100
     ;;
   *) fatal "Unsupported Fedora version: $versionid";;
 esac

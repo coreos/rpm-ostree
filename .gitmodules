@@ -4,4 +4,4 @@
 [submodule "libdnf"]
 	path = libdnf
 	url = https://github.com/coreos/libdnf
-	branch = optional-modelmd
+	branch = rpm6-gpgcheck-verify-level

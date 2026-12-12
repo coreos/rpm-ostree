@@ -2,6 +2,12 @@
 # Makefile needs to be independent
 binding_rust_sources = $(shell find rust/src/ -name '*.rs') Cargo.toml Cargo.lock
 
+# The generated files are listed in .clang-format-ignore so that codestyle
+# checks skip them, but clang-format also honors it for --assume-filename and
+# then passes them through unformatted. Format them as if they were in a
+# subdirectory, which keeps the name (and so the main include) the same.
+clang_format_generated = clang-format --assume-filename=generated/$@
+
 all: rpmostree-cxxrs.h rpmostree-cxxrs.cxx rust/cxx.h
 .PHONY: all
 
@@ -9,7 +15,7 @@ rust/cxx.h: Makefile.bindings
 	./target/cxxbridge/bin/cxxbridge --header | clang-format --assume-filename=$@ >$@.tmp && mv $@.tmp $@
 
 rpmostree-cxxrs.h: $(binding_rust_sources) rust/cxx.h ./target/cxxbridge/bin/cxxbridge
-	$(AM_V_GEN) if ./target/cxxbridge/bin/cxxbridge rust/src/lib.rs --header | clang-format --assume-filename=$@ > $@.tmp; then \
+	$(AM_V_GEN) if ./target/cxxbridge/bin/cxxbridge rust/src/lib.rs --header | $(clang_format_generated) > $@.tmp; then \
 	  if test -f $@ && cmp $@.tmp $@ 2>/dev/null; then rm -f $@.tmp; else \
 	    mv $@.tmp $@; \
 	  fi; \
@@ -17,7 +23,7 @@ rpmostree-cxxrs.h: $(binding_rust_sources) rust/cxx.h ./target/cxxbridge/bin/cxx
 	  echo cxxbridge failed; exit 1; \
 	fi
 rpmostree-cxxrs.cxx: $(binding_rust_sources) rpmostree-cxxrs.h
-	$(AM_V_GEN) if ./target/cxxbridge/bin/cxxbridge --include rpmostree-cxxrs.h rust/src/lib.rs | clang-format --assume-filename=$@ > $@.tmp; then \
+	$(AM_V_GEN) if ./target/cxxbridge/bin/cxxbridge --include rpmostree-cxxrs.h rust/src/lib.rs | $(clang_format_generated) > $@.tmp; then \
 	  if test -f $@ && cmp $@.tmp $@ 2>/dev/null; then rm -f $@.tmp; else \
 	    mv $@.tmp $@; \
 	  fi; \
