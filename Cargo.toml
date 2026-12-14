@@ -84,7 +84,7 @@ reqwest = { version = "0.13", default-features = false, features = ["native-tls"
 rpmostree-client = { path = "rust/rpmostree-client", version = "0.1.0" }
 rust-ini = "0.21.3"
 serde = { version = "1.0.219", features = ["derive"] }
-serde-saphyr = { version = ">= 2.2.0, < 3", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = ">= 2.2.0, < 4", default-features = false, features = ["deserialize"] }
 serde_derive = "1.0.118"
 serde_json = "1.0.150"
 systemd = "0.11.1"
