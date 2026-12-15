@@ -1,0 +1,70 @@
+# Open a "Release YYYY.N" PR once a month; merging it triggers release.yml.
+# Adapted from bootc's scheduled-release.yml; see docs/RELEASE.md.
+name: Create Release PR
+
+on:
+  schedule:
+    # 08:00 UTC on the 1st of every month
+    - cron: '0 8 1 * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  create-release-pr:
+    if: github.repository == 'coreos/rpm-ostree'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Leave an unmerged release PR alone rather than opening a second one,
+      # e.g. when last month's is still waiting for review at the next cron run.
+      - name: Check for an open release PR
+        id: open
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          pr=$(gh pr list --repo "${GITHUB_REPOSITORY}" --label release --state open --json url --jq '.[0].url // ""')
+          test -z "${pr}" || echo "::notice::Release PR ${pr} is still open; not opening another"
+          echo "pr=${pr}" >> "$GITHUB_OUTPUT"
+
+      - name: Bump version
+        if: steps.open.outputs.pr == ''
+        id: bump
+        run: |
+          version=$(ci/release.sh bump)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      # The commit is created through the API with the app token, so GitHub
+      # signs it; no GPG key is needed here.
+      - name: Create Pull Request
+        if: steps.open.outputs.pr == ''
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          sign-commits: true
+          title: "Release ${{ steps.bump.outputs.version }}"
+          commit-message: "Release ${{ steps.bump.outputs.version }}"
+          branch: "release-${{ steps.bump.outputs.version }}"
+          delete-branch: true
+          labels: release
+          body: |
+            Automated release PR from the scheduled release workflow; see `docs/RELEASE.md`.
+
+            Before merging:
+            - [ ] Verify the libdnf deps in `packaging/rpm-ostree.spec` are up to date vs `libdnf/libdnf.spec`; push any fix to this branch
+            - [ ] CI is green
+
+            Merging pushes a signed `v${{ steps.bump.outputs.version }}` tag and creates a draft GitHub release with `rpm-ostree-${{ steps.bump.outputs.version }}.tar.xz` attached and the shortlog as its body. Then:
+            - [ ] Write the release notes in the draft and publish it; publishing triggers Packit
+            - [ ] Review and merge Packit's Fedora dist-git PRs
