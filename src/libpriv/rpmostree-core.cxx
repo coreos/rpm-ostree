@@ -670,6 +670,48 @@ rpmostree_dnfcontext_fix_vars_dir (DnfContext *context, GError **error)
   return TRUE;
 }
 
+/* Like dnf5, keep only the first definition of each repo id across the repos
+ * dirs. Fedora 45 ships its repo files in /usr/share/dnf5/repos.d and has
+ * users override one by putting a modified copy in /etc/yum.repos.d, but
+ * libdnf's loader keeps every definition, so the /usr one would stay enabled
+ * next to the user's. Remove the shadowed ones from the list libdnf works
+ * from, rather than just disabling them, so that nothing looking a repo up by
+ * id (the treefile's repos, mapping packages to their repo, in rpm-ostree or
+ * libdnf) can pick one of them, and ListRepos shows only the one in use.
+ */
+static void
+drop_shadowed_repos (DnfContext *dnfctx)
+{
+  GPtrArray *repos = dnf_context_get_repos (dnfctx);
+  if (repos->len < 2)
+    return;
+
+  rust::Vec<rust::String> dirs;
+  for (auto dir = dnf_context_get_repos_dir (dnfctx); dir && *dir; dir++)
+    dirs.push_back (rust::String::lossy (*dir));
+  rust::Vec<rpmostreecxx::RepoDefinition> defs;
+  for (guint i = 0; i < repos->len; i++)
+    {
+      auto repo = static_cast<DnfRepo *> (repos->pdata[i]);
+      defs.push_back ({ rust::String::lossy (dnf_repo_get_id (repo)),
+                        rust::String::lossy (dnf_repo_get_filename (repo) ?: "") });
+    }
+
+  auto shadowed = rpmostreecxx::shadowed_repo_definitions (dirs, defs);
+  for (auto &s : shadowed)
+    {
+      auto repo = static_cast<DnfRepo *> (repos->pdata[s.index]);
+      auto winner = static_cast<DnfRepo *> (repos->pdata[s.winner]);
+      sd_journal_print (LOG_INFO, "Ignoring repo '%s' from %s, already defined in %s",
+                        dnf_repo_get_id (repo), dnf_repo_get_filename (repo),
+                        dnf_repo_get_filename (winner));
+    }
+  /* Indices are ascending; remove from the end so they stay valid. This
+   * keeps the cost order and drops the array's reference. */
+  for (size_t i = shadowed.size (); i-- > 0;)
+    g_ptr_array_remove_index (repos, shadowed[i].index);
+}
+
 /* Wraps `dnf_context_setup()`, and initializes state based on the treespec
  * @spec. Another way to say it is we pair `DnfContext` with an
  * `RpmOstreeTreespec`. For example, we handle "instlangs", set the rpmdb root
@@ -757,6 +799,8 @@ rpmostree_context_setup (RpmOstreeContext *self, const char *install_root, const
 
   if (!dnf_context_setup (self->dnfctx, cancellable, error))
     return FALSE;
+
+  drop_shadowed_repos (self->dnfctx);
 
   /* For remote overrides; we need to reach the remote every time.
    * We can probably do something fancier in the future where we know which pkg

@@ -1,0 +1,120 @@
+#!/bin/bash
+## kola:
+##   # Builds a container image from the booted one
+##   timeoutMin: 20
+##   minDisk: 20
+#
+# Since Fedora 45 the distribution's repo files live in
+# /usr/share/dnf5/repos.d. Like dnf5, a repo id also defined in
+# /etc/yum.repos.d must use only that definition, so that users can
+# disable or modify a distribution repo by editing a copy in /etc.
+# This all runs offline: any request to the real Fedora repos fails.
+
+set -euo pipefail
+
+. ${KOLA_EXT_DATA}/libtest.sh
+
+set -x
+cd "$(mktemp -d)"
+
+# The repos the daemon loads, as [{id, description, enabled}]
+list_repos() {
+  rpmostree_busctl_call_os ListRepos --json=short | \
+    jq '[.data[0][] | {id: .id.data, description: .description.data, enabled: .["is-enabled"].data}]'
+}
+
+# As in dnf5's default reposdir, /etc/distro.repos.d comes after
+# /etc/yum.repos.d (and before /usr/share/dnf5/repos.d)
+mkdir -p /etc/distro.repos.d
+cat > /etc/distro.repos.d/precedence.repo << EOF
+[precedence-shared]
+name=from /etc/distro.repos.d
+baseurl=file:///nonexistent
+[precedence-distro]
+name=from /etc/distro.repos.d
+baseurl=file:///nonexistent
+EOF
+cat > /etc/yum.repos.d/precedence.repo << EOF
+[precedence-shared]
+name=from /etc/yum.repos.d
+baseurl=file:///nonexistent
+enabled=0
+EOF
+list_repos > repos.json
+assert_jq repos.json \
+  '[.[] | select(.id == "precedence-shared")] | length == 1 and (.[0].enabled | not) and .[0].description == "from /etc/yum.repos.d"' \
+  '[.[] | select(.id == "precedence-distro")] | length == 1 and .[0].enabled'
+rm -r /etc/distro.repos.d /etc/yum.repos.d/precedence.repo
+echo "ok /etc/distro.repos.d"
+
+distrepos=/usr/share/dnf5/repos.d
+if ! test -f ${distrepos}/fedora.repo; then
+  echo "ok skipping: no ${distrepos}/fedora.repo"
+  exit 0
+fi
+distids=$(sed -n -e 's/^\[\(.*\)\]$/\1/p' ${distrepos}/*.repo)
+testrepo=${KOLA_EXT_DATA}/rpm-repos/0
+
+# Disable every distribution repo through a copy of its file in /etc
+rm -rf /etc/yum.repos.d/*
+for f in ${distrepos}/*.repo; do
+  sed -e '/^enabled\s*=/d' -e '/^\[/a enabled=0' ${f} > /etc/yum.repos.d/${f##*/}
+done
+cat > /etc/yum.repos.d/vmcheck.repo << EOF
+[test-repo]
+name=test-repo
+baseurl=file://${testrepo}
+gpgcheck=0
+EOF
+
+list_repos > repos.json
+for id in ${distids}; do
+  assert_jq repos.json "[.[] | select(.id == \"${id}\")] | length == 1 and all(.enabled | not)"
+done
+assert_jq repos.json '.[] | select(.id == "test-repo") | .enabled'
+rpm-ostree refresh-md -f > out.txt
+assert_streq "$(grep -o "rpm-md repo '[^']*'" out.txt | sort -u)" "rpm-md repo 'test-repo'"
+echo "ok disabled by /etc copies"
+
+# Point the fedora repo at the test repo in /etc; the metalink of the one in
+# /usr must not be used
+rm /etc/yum.repos.d/vmcheck.repo
+cat > /etc/yum.repos.d/fedora.repo << EOF
+[fedora]
+name=fedora from /etc
+baseurl=file://${testrepo}
+gpgcheck=0
+EOF
+list_repos > repos.json
+assert_jq repos.json '[.[] | select(.id == "fedora")] | length == 1 and .[0].enabled and .[0].description == "fedora from /etc"'
+rpm-ostree refresh-md -f > out.txt
+assert_streq "$(grep -o "rpm-md repo '[^']*'" out.txt | sort -u)" "rpm-md repo 'fedora'"
+rpm-ostree install foo
+rpmostree_assert_status '.deployments[0]["requested-packages"] == ["foo"]'
+rpm-ostree cleanup -p
+echo "ok modified by /etc copy"
+
+# In a container build, --enablerepo must also pick the /etc definition.
+# Give it a higher cost so that libdnf sorts it after the /usr one.
+bootc image copy-to-storage
+cp -a ${testrepo} repo
+cat > fedora.repo << EOF
+[fedora]
+name=fedora from /etc
+baseurl=file:///tmp/repo
+gpgcheck=0
+enabled=0
+cost=2000
+EOF
+# rpm 6 refuses the unsigned test packages in container builds even with
+# gpgcheck=0, which isn't what this is about
+cat > Containerfile << EOF
+FROM localhost/bootc
+COPY repo /tmp/repo
+COPY fedora.repo /etc/yum.repos.d/
+RUN echo '%_pkgverify_level digest' > /usr/lib/rpm/macros.d/macros.zz-test-pkgverify
+RUN rpm-ostree install --enablerepo=fedora bar && rm -rf /tmp/repo
+EOF
+podman build --network=none --pull=never -t localhost/repo-id-precedence .
+podman run --rm localhost/repo-id-precedence rpm -q bar
+echo "ok --enablerepo in container"
