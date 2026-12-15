@@ -1,0 +1,129 @@
+# When a PR labelled "release" (see scheduled-release.yml) is merged, push a
+# signed tag and create a draft GitHub release with the tarball attached.
+# Adapted from bootc's release.yml; see docs/RELEASE.md.
+#
+# The tarball is built in a job without secrets or credentials; only the
+# release job, which runs no project code beyond ci/release.sh, gets them.
+name: Release
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    if: >-
+      github.repository == 'coreos/rpm-ostree' &&
+      github.event.pull_request.merged &&
+      contains(github.event.pull_request.labels.*.name, 'release')
+    runs-on: ubuntu-latest
+    container: quay.io/coreos-assembler/fcos-buildroot:testing-devel
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          submodules: true
+          persist-credentials: false
+
+      # https://github.com/actions/checkout/issues/760; '*' covers the submodules too.
+      - name: Mark git checkout as safe
+        run: git config --global --add safe.directory '*'
+
+      - name: Extract version
+        id: version
+        run: |
+          version=$(ci/release.sh version)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      # The tag doesn't exist yet, so name the version explicitly instead of
+      # using `git describe`; the result is the same as building at the tag.
+      - name: Build tarball
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cargo install --locked --root target/cargo-vendor-filterer cargo-vendor-filterer --version ^0.5
+          make -C packaging -f Makefile.dist-packaging dist-snapshot GITREV=HEAD PKG_VER="rpm-ostree-${VERSION}"
+
+      - name: Upload tarball
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarball
+          path: packaging/rpm-ostree-${{ steps.version.outputs.version }}.tar.xz
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    # Serialize runs for the same version, e.g. a re-run racing the first run.
+    concurrency:
+      group: release-${{ needs.build.outputs.version }}
+      cancel-in-progress: false
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      # Full history and tags for the shortlog since the previous tag.
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Import GPG key
+        uses: crazy-max/ghaction-import-gpg@v7
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          git_user_signingkey: true
+          git_tag_gpgsign: true
+
+      - name: Create signed tag
+        run: ci/release.sh tag "${VERSION}"
+
+      # Only this git command gets the token, through a credential helper.
+      # Pushing an existing identical tag is a no-op.
+      - name: Push tag
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=${TOKEN}"; }; f' \
+            push origin "refs/tags/v${VERSION}"
+
+      - name: Download tarball
+        uses: actions/download-artifact@v4.1.7
+        with:
+          name: tarball
+
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: rpm-ostree-${{ env.VERSION }}.tar.xz
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: ci/release.sh draft "${VERSION}" "rpm-ostree-${VERSION}.tar.xz"
