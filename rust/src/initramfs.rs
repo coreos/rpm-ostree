@@ -187,7 +187,9 @@ pub(crate) fn initramfs_overlay_generate(
 
 #[context("Running dracut")]
 pub(crate) fn run_dracut(root_fs: &Dir, kernel_dir: &str) -> Result<()> {
-    let tmp_dir = tempfile::tempdir()?;
+    // Create the temporary directory next to the destination, so that the rename
+    // below doesn't cross filesystems (e.g. when /tmp is a tmpfs).
+    let tmp_dir = tempfile::tempdir_in(Utf8Path::new("/lib/modules").join(kernel_dir))?;
     let tmp_initramfs_path = tmp_dir.path().join("initramfs.img");
 
     let cliwrap_dracut = Utf8Path::new(crate::cliwrap::CLIWRAP_DESTDIR).join("dracut");
