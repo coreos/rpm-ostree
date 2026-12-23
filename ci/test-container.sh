@@ -79,6 +79,20 @@ rpm-ostree override replace $koji_kernel_url
 # test that the new initramfs was generated
 test -f /usr/lib/modules/${kver}-${krev}.fc${versionid}.x86_64/initramfs.img
 
+# The initramfs must be installed even if $TMPDIR is on another filesystem than
+# /usr, e.g. with a tmpfs on /tmp in a container build
+kdir=/usr/lib/modules/${kver}-${krev}.fc${versionid}.x86_64
+rm "$kdir/initramfs.img"
+# dracut's own scratch space is large; keep that on disk
+echo 'tmpdir=/var/tmp' > /etc/dracut.conf.d/99-test-tmpdir.conf
+rc=0
+TMPDIR=/dev/shm KERNEL_INSTALL_LAYOUT=ostree \
+    rpm-ostree kernel-install add "${kver}-${krev}.fc${versionid}.x86_64" || rc=$?
+# 77 tells kernel-install to skip the remaining plugins
+test $rc = 77
+test -f "$kdir/initramfs.img"
+rm /etc/dracut.conf.d/99-test-tmpdir.conf
+
 # test treefile-apply
 # do it before cliwrap because we want real dnf
 if rpm -q ltrace vim-enhanced; then
